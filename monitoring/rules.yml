@@ -11,3 +11,13 @@ groups:
           severity: critical
         annotations:
           summary: "Microblog answered with a 5xx status"
+
+      # Fires when someone enters the wrong password 3 or more times within 10 minutes.
+      - alert: MicroblogRepeatedFailedLogins
+        expr: sum(microblog_failed_logins_total) - (sum(microblog_failed_logins_total offset 10m) or vector(0)) >= 3
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: "3 or more failed login attempts in Microblog"
+          description: "At least 3 failed login attempts occurred within the last 10 minutes."
