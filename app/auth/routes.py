@@ -4,12 +4,16 @@ Contains routes used for authenticating User
 from urllib.parse import urlsplit
 from flask import render_template, redirect, url_for, flash, request, current_app
 from flask_login import login_user, logout_user, current_user
+from prometheus_client import Counter
 from app import db
 from app.auth import bp
 from app.auth.forms import LoginForm, RegistrationForm
 from app.models import User
 
-
+failed_logins = Counter(
+    'microblog_failed_logins_total',
+    'Antal misslyckade inloggningsförsök i Microblog'
+)
 
 @bp.route('/register', methods=['GET', 'POST'])
 def register():
@@ -44,6 +48,7 @@ def login():
     if form.validate_on_submit(): # if form is valid
         user = User.query.filter_by(username=form.username.data).first()
         if user is None or not user.check_password(form.password.data): # if user exist and passowrd correct
+            failed_logins.inc()
             current_app.logger.info(f"{user} failed login")
             flash('Invalid username or password')
             return redirect(url_for('auth.login'))
